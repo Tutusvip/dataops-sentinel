@@ -1,0 +1,83 @@
+# DataOps Sentinel built-in best-practice profile.
+# Sources: PostgreSQL wiki "Don't Do This", GitLab DB guidelines, dbt style guide,
+# Bytebase SQL review rules, Supabase Splinter, Kimball.
+extends: default
+connection:
+  dsn_env: SENTINEL_DSN
+naming:
+  table_plurality: consistent
+  forbidden_prefixes: [tb_, tbl_, col_, vw_, t_]
+  boolean_prefixes: [is_, has_, can_, should_, was_]
+  timestamp_suffixes: [_at]
+  date_suffixes: [_date, _on]
+  timestamp_prefixes: []
+  date_prefixes: []
+  money_column_patterns: [price, amount, valor, preco, total, cost, custo, salary, salario, balance, saldo]
+layers:
+  - {name: staging, prefix: [stg_], reads_from: []}
+  - {name: intermediate, prefix: [int_], reads_from: [staging, intermediate]}
+  - {name: marts, prefix: [dim_, fct_], reads_from: [staging, intermediate, marts]}
+  - {name: reports, prefix: [rpt_], reads_from: [intermediate, marts]}
+rules:
+  LAY_ORPHAN: {enabled: false}  # noisy until function/ETL lineage is collected (phase 2)
+exceptions: []
+custom_rules: []
+ignore_schemas: []
+budgets:
+  max_response_tokens: 4000
+  default_page_size: 20
+  max_page_size: 100
+  max_tool_calls_per_session: 200
+  db_statement_timeout_ms: 5000
+queries:
+  workload_top_n: 50
+  large_offset: 1000
+  top_cost_report: 10
+operations:
+  dead_tuple_ratio: 0.2
+  min_dead_tuples: 1000  # row floor for OPS_TABLE_BLOAT and OPS_STALE_STATS
+  stale_stats_mod_ratio: 0.2
+data:
+  enabled: false
+  sample_rows: 1000
+  tables: []
+  natural_keys: {}
+  domains: {}
+  sensitive_columns: []
+  min_rows_not_null: 100
+issues:
+  provider: none  # none | jira | github
+  min_severity: HIGH
+  min_runs: 2
+  window_runs: 5
+  max_objects: 50
+  jira:
+    url: ""
+    project_key: ""
+    issue_type: Task
+    email_env: JIRA_EMAIL
+    token_env: JIRA_API_TOKEN
+  github:
+    repo: ""
+    token_env: GITHUB_TOKEN
+    api_url: https://api.github.com
+etl:
+  root: ""
+  exclude: []
+  folder_layers: {}
+  obsolete_dir_patterns: [obsolet, backup, bkp, _old, deprecated, antigo]
+  generic_step_patterns: []
+  file_name_pattern: ""
+  min_commit_size: 1000
+  full_reload_max_rows: 1000000
+  required_target_columns: []
+  archive_dir: ""
+conventions:
+  applies_to_layers: []
+  view_prefix: ""
+  word_separator: "_"
+  concepts: {}
+  redundant_words: {}
+sources: []
+store_path: ~/.sentinel/sentinel.db
+report_dir: sentinel-reports

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>HANA_RAW_Fin</name><description/></info>
+  <connection><name>sap_hana</name><server>203.0.113.10</server><type>GENERIC</type><access>Native</access><database>HDB</database><port>30015</port><username>etl</username><password>Encrypted 2be98</password></connection>
+  <connection><name>analytics_db</name><server>${PG_HOST}</server><type>POSTGRESQL</type><access>Native</access><database>analytics_db</database><port>5432</port><username>etl</username><password/></connection>
+  <order>
+    <hop><from>HANA 19</from><to>RAW 1</to><enabled>Y</enabled></hop>
+  </order>
+  <step><name>HANA 19</name><type>TableInput</type><connection>sap_hana</connection><sql>SELECT * FROM SAPDB.OINV</sql></step>
+  <step><name>RAW 1</name><type>TableOutput</type><connection>analytics_db</connection><schema>raw</schema><table>oinv</table><truncate>Y</truncate><commit>5000</commit><specify_fields>Y</specify_fields></step>
+  <step_error_handling/>
+</transformation>

@@ -1,0 +1,114 @@
+# Copy to sentinel.yaml and adapt. Everything here overrides the built-in default profile.
+extends: default
+connection:
+  dsn_env: SENTINEL_DSN            # the DSN itself never goes in this file
+naming:
+  table_plurality: plural          # consistent | singular | plural
+  timestamp_prefixes: [dt_]        # NAM_TEMPORAL_SUFFIX also accepts dt_created (default: none)
+  date_prefixes: [data_]           # same for date columns (default: none)
+  pk_column: "id_{table}"           # NAM_PK_NAME expected PK name; {table} = lowercase table name, non [a-z0-9] runs -> _ (default: "id")
+layers:                            # replaces the default dbt-style layers
+  - {name: raw,     schema: raw}
+  - {name: staging, schema: staging, prefix: stg_, reads_from: [raw]}
+  - {name: marts,   schema: marts,   prefix: [dim_, fct_], reads_from: [staging, marts]}
+rules:
+  NAM_NO_HUNGARIAN: {enabled: false}
+  STR_TIMESTAMPTZ: {severity: LOW}
+exceptions:
+  - {rule: NAM_SNAKE_CASE, object: "legacy.TbCliente", reason: "ERP externo", expires: 2027-01-01}
+custom_rules:
+  - id: ACME_AUDIT_COLS
+    description: "Tabelas de marts precisam de created_at e updated_at"
+    severity: MEDIUM
+    applies_to: {layer: marts, object_type: any}
+    require_columns: [created_at, updated_at]
+budgets:
+  max_response_tokens: 4000
+  max_tool_calls_per_session: 200
+# Phase 2 (all optional; values shown are the defaults unless noted)
+# queries:
+#   workload_top_n: 50              # pg_stat_statements statements analysed
+#   large_offset: 1000              # QRY_LARGE_OFFSET threshold
+#   top_cost_report: 10             # QRY_TOP_COST entries
+#   allow_truncate_reload: false    # true: QRY_DESTRUCTIVE_DDL ignores TRUNCATE of a table the same function also INSERTs into
+# operations:
+#   dead_tuple_ratio: 0.2
+#   min_dead_tuples: 1000           # row floor for OPS_TABLE_BLOAT and OPS_STALE_STATS
+#   stale_stats_mod_ratio: 0.2
+# data:                             # opt-in; reads a sample, reports counts only
+#   enabled: false
+#   sample_rows: 1000
+#   min_rows_not_null: 100          # sampled rows needed before DAT_NOT_NULL_CANDIDATE applies
+#   tables: ["marts.*"]             # globs; empty = all
+#   natural_keys:
+#     marts.dim_customer: [document_number]
+#   domains:
+#     marts.fct_orders.status: [open, paid, cancelled]
+#   sensitive_columns: ["marts.dim_customer.email"]
+# relationships:                    # documented (logical) foreign keys for warehouses that TRUNCATE-load and cannot declare real FKs
+#   - child: dw.fato_vendas         # STR_RELATIONSHIP_INVALID checks tables/columns/types/parent uniqueness
+#     columns: [id_cliente]         # DAT_RELATIONSHIP_ORPHANS counts child rows with no parent (counts only; runs even if data.enabled is false)
+#     parent: dw.dim_cliente
+#     parent_columns: [id_cliente]  # default: same as columns
+#     name: fato_cliente            # optional label
+# Phase 3 (all optional)
+# plugins: [acme_rules]             # importable modules that register rules with @rule; importing runs their code
+# issues:                           # used only by `sentinel issues`; dry run unless --apply
+#   provider: none                  # none | jira | github
+#   min_severity: HIGH
+#   min_runs: 2                     # recurring in this many of the last window_runs runs
+#   window_runs: 5
+#   max_objects: 50
+#   github:
+#     repo: acme/data
+#     token_env: GITHUB_TOKEN       # env var holding the token (never put the token here)
+#   jira:                           # alternative to github (set provider: jira)
+#     url: https://acme.atlassian.net
+#     project_key: DATA
+#     issue_type: Task
+#     email_env: JIRA_EMAIL
+#     token_env: JIRA_API_TOKEN
+# ETL governance (optional; read-only, no database needed for `sentinel etl audit`)
+# etl:
+#   root: "C:/projeto/etl"  # when set, `sentinel audit` and run_audit include the ETL
+#   exclude: ["**/*.bak"]
+#   folder_layers: {}                 # e.g. {RAW: raw, TRUSTED: trusted}; default: folder name = layer name
+#   obsolete_dir_patterns: [obsolet, backup, bkp, _old, deprecated, antigo]
+#   generic_step_patterns: []         # extra regexes for ETL_GENERIC_STEP_NAME
+#   file_name_pattern: ""             # regex every .ktr/.kjb file name must match
+#   min_commit_size: 1000
+#   full_reload_max_rows: 1000000
+#   required_target_columns: []       # e.g. [loaded_at]
+#   dbt_target_schema: ""             # dbt target.schema (e.g. analytics) so custom schemas resolve to <target>_<custom>
+# Conventions catalog (optional; `sentinel catalog` and the catalog_conventions tool). Without it the catalog only describes.
+# Raw is never charged, only described per source.
+conventions:
+  applies_to_layers: [staging, marts]
+  view_prefix: vw_
+  word_separator: "_"             # every prefix below must end with it
+  concepts:                       # concept -> chosen prefix, competing forms and expected column types
+    data:          {prefix: dt_, alternatives: [data_, date_], types: [date, timestamp, timestamptz], detect_by_type: true}
+    valor:         {prefix: vl_, alternatives: [valor_, vlr_], types: [numeric]}
+    identificador: {prefix: id_, alternatives: [], types: []}
+    nome:          {prefix: nm_, alternatives: [nome_], types: []}
+    codigo:        {prefix: cd_, alternatives: [codigo_, cod_], types: []}
+    numero:        {prefix: nr_, alternatives: [numero_, num_], types: []}
+    quantidade:    {prefix: qt_, alternatives: [quantidade_, qtd_, qtde_], types: [numeric, integer, bigint, smallint]}
+    status:        {prefix: st_, alternatives: [status_], types: []}
+    tipo:          {prefix: tp_, alternatives: [tipo_], types: []}
+    descricao:     {prefix: ds_, alternatives: [descricao_, desc_], types: []}
+  redundant_words:                # words that repeat the meaning of the prefix
+    dt_: [data, dat, date, dt]
+    vl_: [valor, vlr, value, vl]
+    id_: [id, codigo, cod]
+    nm_: [nome]
+    cd_: [codigo, cod]
+    nr_: [numero, num]
+    qt_: [quantidade, qtd, qtde]
+    st_: [status]
+    tp_: [tipo]
+    ds_: [descricao, desc]
+    vw_: [view, vw]
+sources:                          # origin of raw tables; the ETL read connection wins, globs on schema.table are the fallback
+  - {name: erp, connections: [erp_hana], tables: []}
+  - {name: crm, connections: [], tables: ["raw.account", "raw.*__c"]}

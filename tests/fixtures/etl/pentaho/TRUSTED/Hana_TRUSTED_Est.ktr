@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>Hana_TRUSTED_Est</name><description>Estoque trusted</description></info>
+  <connection><name>analytics_db</name><server>${PG_HOST}</server><type>POSTGRESQL</type><access>Native</access><database>analytics_db</database><port>5432</port><username>etl</username><password/></connection>
+  <order>
+    <hop><from>Ler estoque</from><to>Gravar estoque</to><enabled>Y</enabled></hop>
+  </order>
+  <step><name>Ler estoque</name><type>TableInput</type><connection>analytics_db</connection><sql>SELECT a FROM raw.oitm</sql></step>
+  <step><name>Gravar estoque</name><type>TableOutput</type><connection>analytics_db</connection><schema>trusted</schema><table>fatura</table><truncate>N</truncate><commit>1000</commit><specify_fields>Y</specify_fields></step>
+  <step_error_handling/>
+</transformation>

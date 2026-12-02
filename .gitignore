@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+sentinel-reports/
+*.db
+dist/
+.superpowers/
+
+# never commit secrets
+*.token
+.env

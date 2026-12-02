@@ -1,0 +1,36 @@
+[project]
+name = "dataops-sentinel"
+version = "0.1.0"
+description = "Read-only PostgreSQL governance auditor exposed as an MCP server and CLI."
+readme = "README.md"
+license = { file = "LICENSE" }
+classifiers = ["License :: OSI Approved :: MIT License"]
+requires-python = ">=3.12"
+dependencies = [
+  "mcp>=2.3,<3",
+  "asyncpg>=0.31",
+  "pydantic>=2.13",
+  "pyyaml>=6.0",
+  "typer>=0.27",
+  "sqlglot>=30.21,<31",
+  "httpx>=0.28,<1",
+]
+
+[project.scripts]
+sentinel = "sentinel.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-asyncio>=1.4"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sentinel"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["tests"]
+markers = ["integration: needs PostgreSQL (docker compose up -d)"]

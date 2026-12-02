@@ -1,0 +1,12 @@
+name: shop
+version: "1.0"
+profile: shop
+model-paths: ["models"]
+
+models:
+  shop:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +materialized: table

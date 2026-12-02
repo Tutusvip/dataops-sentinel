@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <name>CARGA</name><description/>
+  <parameters/>
+  <job-log-table><connection/><schema/><table/></job-log-table>
+  <entries>
+    <entry><name>Start</name><type>SPECIAL</type></entry>
+    <entry><name>RAW Fin</name><type>TRANS</type><filename>C:\BI\ETL\RAW\HANA_RAW_Fin.ktr</filename></entry>
+    <entry><name>TRUSTED Fin</name><type>TRANS</type><filename>${Internal.Entry.Current.Directory}/../TRUSTED/HANA_TRUSTED_Fin.ktr</filename></entry>
+    <entry><name>Sumiu</name><type>TRANS</type><filename>C:\BI\ETL\REFINED\NAO_EXISTE.ktr</filename></entry>
+  </entries>
+  <hops>
+    <hop><from>Start</from><to>TRUSTED Fin</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop>
+    <hop><from>TRUSTED Fin</from><to>RAW Fin</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>RAW Fin</from><to>Sumiu</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+  </hops>
+</job>

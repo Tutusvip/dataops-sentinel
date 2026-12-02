@@ -1,0 +1,4 @@
+version: 2
+models:
+  - name: fct_orders
+    description: "Order facts, one row per order"

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info><name>HANA_TRUSTED_Fin</name><description>Promove raw para trusted</description></info>
+  <connection><name>analytics_db</name><server>localhost</server><type>POSTGRESQL</type><access>Native</access><database>analytics_db</database><port>5432</port><username>etl</username><password>Encrypted 2be98afc86aa7f2e4cb79ce10df90acde</password></connection>
+  <order>
+    <hop><from>RAW 1</from><to>MAP</to><enabled>Y</enabled></hop>
+    <hop><from>MAP</from><to>TRUSTED 1</to><enabled>Y</enabled></hop>
+    <hop><from>MAP</from><to>Descartar</to><enabled>N</enabled></hop>
+  </order>
+  <step><name>RAW 1</name><type>TableInput</type><connection>analytics_db</connection><sql>SELECT * FROM raw.oinv</sql><limit>0</limit></step>
+  <step><name>MAP</name><type>SelectValues</type></step>
+  <step><name>TRUSTED 1</name><type>TableOutput</type><connection>analytics_db</connection><schema>trusted</schema><table>fatura</table><truncate>Y</truncate><commit>100</commit><specify_fields>N</specify_fields></step>
+  <step><name>Descartar</name><type>Dummy</type></step>
+  <step><name>Lixo</name><type>TableInput</type><connection>analytics_db</connection><sql>SELECT id FROM refined.vendas</sql></step>
+  <step><name>REFRESH</name><type>ExecSQL</type><connection>analytics_db</connection><sql>CALL trusted.refresh_fatura();</sql></step>
+  <step_error_handling/>
+</transformation>
